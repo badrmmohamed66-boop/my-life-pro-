@@ -15,46 +15,14 @@ jobs:
           mkdir -p app/src/main/java/com/mylifepro/app
           mkdir -p app/src/main/assets
           mkdir -p gradle/wrapper
-          HTML_FILE=$(ls *.html | head -n 1)
+          unzip -o *.zip || true
+          HTML_FILE=$(find . -maxdepth 3 -name "*.html" | head -n 1)
+          echo "Found: $HTML_FILE"
           cp "$HTML_FILE" app/src/main/assets/index.html
-          echo "Using $HTML_FILE"
           cat > app/src/main/java/com/mylifepro/app/MainActivity.java <<'JAVA'
           package com.mylifepro.app;
           import android.app.Activity;
           import android.os.Bundle;
           import android.webkit.WebView;
           public class MainActivity extends Activity {
-            @Override protected void onCreate(Bundle b) {
-              super.onCreate(b);
-              WebView w = new WebView(this);
-              w.getSettings().setJavaScriptEnabled(true);
-              w.getSettings().setDomStorageEnabled(true);
-              w.loadUrl("file:///android_asset/index.html");
-              setContentView(w);
-            }
-          }
-          JAVA
-          cat > app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <application android:label="MY LIFE PRO" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          XML
-          echo "include ':app'" > settings.gradle
-          printf "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.2.0' } }\nallprojects { repositories { google(); mavenCentral() } }\n" > build.gradle
-          printf "apply plugin: 'com.android.application'\nandroid { namespace 'com.mylifepro.app'; compileSdk 34; defaultConfig { applicationId \"com.mylifepro.app\"; minSdk 24; targetSdk 34; versionCode 1; versionName \"1.0\" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n" > app/build.gradle
-          printf "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.2-bin.zip\n" > gradle/wrapper/gradle-wrapper.properties
-          curl -sL https://raw.githubusercontent.com/gradle/gradle/master/gradlew -o gradlew
-          chmod +x gradlew
-      - name: Build APK
-        run: ./gradlew assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MY-LIFE-PRO-APK
-          path: app/build/outputs/apk/debug/
-    
+            @Override protected
