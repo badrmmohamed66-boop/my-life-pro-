@@ -1,0 +1,92 @@
+name: Build MY LIFE PRO APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android Project
+        run: |
+          mkdir -p app/src/main/java/com/mylifepro/app
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          HTML_FILE=$(ls *.html | head -n 1)
+          cp "$HTML_FILE" app/src/main/assets/index.html
+          echo "Using $HTML_FILE as index.html"
+
+      - name: Create MainActivity
+        run: |
+          cat > app/src/main/java/com/mylifepro/app/MainActivity.java <<'JAVA'
+          package com.mylifepro.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import android.webkit.WebSettings;
+          public class MainActivity extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              w.loadUrl("file:///android_asset/index.html");
+              setContentView(w);
+            }
+          }
+          JAVA
+
+      - name: Create Manifest and Gradle files
+        run: |
+          cat > app/src/main/AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application android:label="MY LIFE PRO" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+          cat > settings.gradle <<'GR'
+          include ':app'
+          GR
+          cat > build.gradle <<'GR'
+          buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.2.0' } }
+          allprojects { repositories { google(); mavenCentral() } }
+          GR
+          cat > app/build.gradle <<'GR'
+          apply plugin: 'com.android.application'
+          android { namespace 'com.mylifepro.app'; compileSdk 34; defaultConfig { applicationId "com.mylifepro.app"; minSdk 24; targetSdk 34; versionCode 1; versionName "1.0" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+          GR
+          cat > gradle/wrapper/gradle-wrapper.properties <<'GR'
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.2-bin.zip
+          GR
+          mkdir -p gradle/wrapper
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew || (curl -sL https://raw.githubusercontent.com/gradle/gradle/master/gradlew -o gradlew && chmod +x gradlew)
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-LIFE-PRO-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
