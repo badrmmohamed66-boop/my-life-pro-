@@ -10,19 +10,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Create Android Project
+      - name: Build APK
         run: |
-          mkdir -p app/src/main/java/com/mylifepro/app
-          mkdir -p app/src/main/assets
-          mkdir -p gradle/wrapper
-          unzip -o *.zip || true
-          HTML_FILE=$(find . -maxdepth 3 -name "*.html" | head -n 1)
-          echo "Found: $HTML_FILE"
-          cp "$HTML_FILE" app/src/main/assets/index.html
-          cat > app/src/main/java/com/mylifepro/app/MainActivity.java <<'JAVA'
-          package com.mylifepro.app;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebView;
-          public class MainActivity extends Activity {
-            @Override protected
+          unzip -o *.zip
+          cd MY_LIFE_PRO_Android
+          chmod +x gradlew || true
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-LIFE-PRO-APK
+          path: MY_LIFE_PRO_Android/app/build/outputs/apk/debug/app-debug.apk
